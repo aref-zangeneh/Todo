@@ -1,0 +1,408 @@
+@{
+    ViewData["Title"] = "گزارش ماهانه";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-calendar-alt text-warning me-2"></i>گزارش ماهانه
+        </h1>
+    </div>
+    <div class="col-md-4">
+        <div class="input-group">
+            <select class="form-select" id="reportYear">
+                @for (int year = DateTime.Now.Year - 2; year <= DateTime.Now.Year + 1; year++)
+                {
+                    <option value="@year" selected="@(year == ViewBag.ReportYear)">@year</option>
+                }
+            </select>
+            <button class="btn btn-outline-warning" onclick="loadMonthlyReport()">
+                <i class="fas fa-search me-2"></i>بارگذاری گزارش
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                <h4 class="card-title" id="totalWorkTime">@(ViewBag.TotalWorkTime?.ToString(@"hh\:mm") ?? "00:00")</h4>
+                <p class="card-text text-muted">کل زمان کاری سال</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h4 class="card-title" id="totalTasks">@(ViewBag.MonthlyReport != null ? ((IEnumerable<dynamic>)ViewBag.MonthlyReport).Sum(m => m.TasksCompleted) : 0)</h4>
+                <p class="card-text text-muted">کل وظایف تکمیل شده</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-primary mb-2"></i>
+                <h4 class="card-title" id="avgDailyTime">@(ViewBag.MonthlyReport != null && ((IEnumerable<dynamic>)ViewBag.MonthlyReport).Count() > 0 ? TimeSpan.FromTicks((long)(ViewBag.TotalWorkTime.Ticks / ((IEnumerable<dynamic>)ViewBag.MonthlyReport).Count())).ToString(@"hh\:mm") : "00:00")</h4>
+                <p class="card-text text-muted">میانگین روزانه</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-trophy fa-2x text-info mb-2"></i>
+                <h4 class="card-title" id="bestMonth">@(ViewBag.MonthlyReport != null ? ((IEnumerable<dynamic>)ViewBag.MonthlyReport).OrderByDescending(m => m.TotalWorkTime).FirstOrDefault()?.Month ?? 0 : 0)</h4>
+                <p class="card-text text-muted">بهترین ماه</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>نمودار عملکرد ماهانه
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>توزیع وظایف تکمیل شده
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="tasksChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-table me-2"></i>جدول تفصیلی ماهانه
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="monthlyTable">
+                        <thead>
+                            <tr>
+                                <th>ماه</th>
+                                <th>زمان کاری</th>
+                                <th>وظایف تکمیل شده</th>
+                                <th>میانگین روزانه</th>
+                                <th>نرخ بهره‌وری</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (ViewBag.MonthlyReport != null)
+                            {
+                                @foreach (var month in ViewBag.MonthlyReport)
+                                {
+                                    var monthName = new DateTime(ViewBag.ReportYear, month.Month, 1).ToString("MMMM");
+                                    var daysInMonth = DateTime.DaysInMonth(ViewBag.ReportYear, month.Month);
+                                    var avgDaily = daysInMonth > 0 ? TimeSpan.FromTicks(month.TotalWorkTime.Ticks / daysInMonth) : TimeSpan.Zero;
+                                    var productivity = month.TotalWorkTime.TotalHours > 0 ? Math.Round(month.TotalWorkTime.TotalHours / 160 * 100, 1) : 0; // Assuming 160 hours per month
+                                    
+                                    <tr>
+                                        <td>
+                                            <strong>@monthName</strong>
+                                        </td>
+                                        <td>
+                                            @{
+                                                var totalWorkTime = month.TotalWorkTime;
+                                                string totalWorkTimeFormatted = "00:00";
+                                                if (totalWorkTime != null)
+                                                {
+                                                    try
+                                                    {
+                                                        // Try to access the Ticks property directly
+                                                        var ticks = (long)totalWorkTime.Ticks;
+                                                        var totalMinutes = (int)(ticks / 600000000);
+                                                        var hours = totalMinutes / 60;
+                                                        var minutes = totalMinutes % 60;
+                                                        totalWorkTimeFormatted = hours.ToString().PadLeft(2, '0') + ":" + minutes.ToString().PadLeft(2, '0');
+                                                    }
+                                                    catch
+                                                    {
+                                                        // Fallback to string representation
+                                                        totalWorkTimeFormatted = totalWorkTime.ToString();
+                                                    }
+                                                }
+                                            }
+                                            <span class="badge bg-warning">@totalWorkTimeFormatted</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success">@month.TasksCompleted</span>
+                                        </td>
+                                        <td>
+                                            @{
+                                                string avgDailyFormatted = "00:00";
+                                                if (avgDaily != null)
+                                                {
+                                                    try
+                                                    {
+                                                        // Try to access the Ticks property directly
+                                                        var ticks = (long)avgDaily.Ticks;
+                                                        var totalMinutes = (int)(ticks / 600000000);
+                                                        var hours = totalMinutes / 60;
+                                                        var minutes = totalMinutes % 60;
+                                                        avgDailyFormatted = hours.ToString().PadLeft(2, '0') + ":" + minutes.ToString().PadLeft(2, '0');
+                                                    }
+                                                    catch
+                                                    {
+                                                        // Fallback to string representation
+                                                        avgDailyFormatted = avgDaily.ToString();
+                                                    }
+                                                }
+                                            }
+                                            <span class="badge bg-info">@avgDailyFormatted</span>
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar" role="progressbar" style="width: @productivity%">
+                                                    @productivity%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let monthlyChart, tasksChart;
+
+        function loadMonthlyReport() {
+            const year = document.getElementById('reportYear').value;
+            if (!year) {
+                alert('لطفاً سال را انتخاب کنید');
+                return;
+            }
+
+            $.get('@Url.Action("GetMonthlyReportData", "Reports")', { year: year }, function(data) {
+                if (data.success) {
+                    updateMonthlyReport(data.data);
+                } else {
+                    alert('خطا در بارگذاری گزارش');
+                }
+            });
+        }
+
+        function updateMonthlyReport(data) {
+            // Update summary cards
+            const totalHours = data.reduce((sum, month) => sum + month.totalWorkTime, 0);
+            const totalHoursFormatted = Math.floor(totalHours) + ':' + Math.round((totalHours % 1) * 60).toString().padStart(2, '0');
+            document.getElementById('totalWorkTime').textContent = totalHoursFormatted;
+
+            const totalTasks = data.reduce((sum, month) => sum + month.tasksCompleted, 0);
+            document.getElementById('totalTasks').textContent = totalTasks;
+
+            const avgDaily = totalHours / data.length;
+            const avgDailyFormatted = Math.floor(avgDaily) + ':' + Math.round((avgDaily % 1) * 60).toString().padStart(2, '0');
+            document.getElementById('avgDailyTime').textContent = avgDailyFormatted;
+
+            const bestMonth = data.reduce((max, month) => month.totalWorkTime > max.totalWorkTime ? month : max, data[0]);
+            document.getElementById('bestMonth').textContent = bestMonth ? bestMonth.monthName : '0';
+
+            // Update charts
+            updateMonthlyChart(data);
+            updateTasksChart(data);
+
+            // Update table
+            updateMonthlyTable(data);
+        }
+
+        function updateMonthlyChart(data) {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            
+            if (monthlyChart) {
+                monthlyChart.destroy();
+            }
+
+            const labels = data.map(month => month.monthName);
+            const workTimes = data.map(month => month.totalWorkTime);
+
+            monthlyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'زمان کاری (ساعت)',
+                        data: workTimes,
+                        borderColor: 'rgba(255, 193, 7, 1)',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'ساعت'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'ماه'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const hours = context.parsed.y;
+                                    return 'زمان کاری: ' + hours.toFixed(1) + ' ساعت';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTasksChart(data) {
+            const ctx = document.getElementById('tasksChart').getContext('2d');
+            
+            if (tasksChart) {
+                tasksChart.destroy();
+            }
+
+            const labels = data.map(month => month.monthName);
+            const tasksCompleted = data.map(month => month.tasksCompleted);
+
+            tasksChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: tasksCompleted,
+                        backgroundColor: [
+                            '#007bff', '#28a745', '#ffc107', '#dc3545', '#6f42c1', '#fd7e14',
+                            '#20c997', '#e83e8c', '#6c757d', '#17a2b8', '#ff6b6b', '#4ecdc4'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.label + ': ' + context.parsed + ' وظیفه';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateMonthlyTable(data) {
+            const tbody = document.querySelector('#monthlyTable tbody');
+            tbody.innerHTML = '';
+
+            data.forEach(month => {
+                const row = document.createElement('tr');
+                const avgDaily = month.totalWorkTime / 30; // Approximate days per month
+                const productivity = month.totalWorkTime > 0 ? Math.round(month.totalWorkTime / 160 * 100) : 0;
+                
+                row.innerHTML = `
+                    <td><strong>${month.monthName}</strong></td>
+                    <td><span class="badge bg-warning">${month.totalWorkTimeFormatted}</span></td>
+                    <td><span class="badge bg-success">${month.tasksCompleted}</span></td>
+                    <td><span class="badge bg-info">${avgDaily.toFixed(1)} ساعت</span></td>
+                    <td>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar" role="progressbar" style="width: ${productivity}%">
+                                ${productivity}%
+                            </div>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Initialize charts on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const monthlyData = @Html.Raw(Json.Serialize(ViewBag.MonthlyReport ?? new List<object>()));
+            if (monthlyData && Array.isArray(monthlyData) && monthlyData.length > 0) {
+                const chartData = monthlyData.map(month => {
+                    // Parse TimeSpan from JSON (it comes as an object with ticks)
+                    let totalWorkTimeHours = 0;
+                    let totalWorkTimeFormatted = "00:00";
+                    
+                    if (month.TotalWorkTime) {
+                        try {
+                            // Try to access the Ticks property directly
+                            const ticks = month.TotalWorkTime.Ticks;
+                            const totalMinutes = Math.floor(ticks / 600000000); // Convert ticks to minutes
+                            totalWorkTimeHours = totalMinutes / 60;
+                            
+                            const hours = Math.floor(totalMinutes / 60);
+                            const minutes = totalMinutes % 60;
+                            totalWorkTimeFormatted = hours.toString().padStart(2, '0') + ':' + minutes.toString().padStart(2, '0');
+                        } catch (e) {
+                            // Fallback to string representation
+                            totalWorkTimeFormatted = month.TotalWorkTime.toString();
+                        }
+                    }
+                    
+                    // Fix month names - use simple array instead of Date parsing
+                    const monthNames = ['ژانویه', 'فوریه', 'مارس', 'آوریل', 'مه', 'ژوئن', 
+                                      'ژوئیه', 'اوت', 'سپتامبر', 'اکتبر', 'نوامبر', 'دسامبر'];
+                    
+                    return {
+                        month: month.Month,
+                        monthName: monthNames[month.Month - 1] || `ماه ${month.Month}`,
+                        totalWorkTime: totalWorkTimeHours,
+                        totalWorkTimeFormatted: totalWorkTimeFormatted,
+                        tasksCompleted: month.TasksCompleted || 0
+                    };
+                });
+                updateMonthlyChart(chartData);
+                updateTasksChart(chartData);
+            }
+        });
+    </script>
+}

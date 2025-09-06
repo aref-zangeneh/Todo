@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36401.2 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TodoApp.Web", "TodoApp.Web\TodoApp.Web.csproj", "{382BEF31-1FBC-4C75-93A3-9A0D1C1AF420}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TodoApp.Data", "TodoApp.Data\TodoApp.Data.csproj", "{C542A82B-5F01-4446-9683-040CEF95C350}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{382BEF31-1FBC-4C75-93A3-9A0D1C1AF420}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{382BEF31-1FBC-4C75-93A3-9A0D1C1AF420}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{382BEF31-1FBC-4C75-93A3-9A0D1C1AF420}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{382BEF31-1FBC-4C75-93A3-9A0D1C1AF420}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C542A82B-5F01-4446-9683-040CEF95C350}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C542A82B-5F01-4446-9683-040CEF95C350}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C542A82B-5F01-4446-9683-040CEF95C350}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C542A82B-5F01-4446-9683-040CEF95C350}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {28D8B5CA-7166-4DDC-AE36-9650B6FF9C1C}
+	EndGlobalSection
+EndGlobal

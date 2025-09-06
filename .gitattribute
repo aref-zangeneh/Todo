@@ -1,0 +1,20 @@
+# Normalize line endings
+* text=auto
+
+# Treat C# files as text
+*.cs text diff=csharp
+
+# Solution and project files
+*.sln text eol=crlf
+*.csproj text eol=crlf
+*.vbproj text eol=crlf
+
+# Treat binary files as binary
+*.dll binary
+*.exe binary
+*.pdb binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary

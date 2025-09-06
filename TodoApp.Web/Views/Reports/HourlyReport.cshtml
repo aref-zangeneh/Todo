@@ -1,0 +1,540 @@
+@{
+    ViewData["Title"] = "گزارش ساعتی";
+}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-clock text-success me-2"></i>گزارش ساعتی
+        </h1>
+    </div>
+    <div class="col-md-4">
+        <div class="input-group">
+            <input type="date" class="form-control" id="reportDate" value="@ViewBag.ReportDate.ToString("yyyy-MM-dd")">
+            <button class="btn btn-outline-success" onclick="loadHourlyReport()">
+                <i class="fas fa-search me-2"></i>بارگذاری گزارش
+            </button>
+            <button class="btn btn-outline-info ms-2" onclick="debugHourlyReport()">
+                <i class="fas fa-bug me-2"></i>Debug
+            </button>
+        </div>
+    </div>
+</div>
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-clock fa-2x text-success mb-2"></i>
+                <h4 class="card-title" id="totalWorkTime">@(ViewBag.TotalWorkTime?.ToString(@"hh\:mm") ?? "00:00")</h4>
+                <p class="card-text text-muted">کل زمان کاری</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-primary mb-2"></i>
+                <h4 class="card-title" id="peakHour">@(ViewBag.HourlyReport != null ? ((IEnumerable<dynamic>)ViewBag.HourlyReport).OrderByDescending(h => h.WorkTime).FirstOrDefault()?.Hour ?? 0 : 0):00</h4>
+                <p class="card-text text-muted">ساعت پربازده</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-tasks fa-2x text-info mb-2"></i>
+                <h4 class="card-title" id="totalTasks">@(ViewBag.HourlyReport != null ? ((IEnumerable<dynamic>)ViewBag.HourlyReport).Sum(h => h.TasksInProgress) : 0)</h4>
+                <p class="card-text text-muted">کل فعالیت‌ها</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>نمودار فعالیت ساعتی
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="hourlyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>جزئیات ساعتی
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="hourlyDetails" style="max-height: 400px; overflow-y: auto;">
+                    <!-- Debug Info -->
+                    <div class="alert alert-info mb-3">
+                        <strong>Debug Info:</strong><br>
+                        Total Hours: @(ViewBag.HourlyReport != null ? ((IEnumerable<dynamic>)ViewBag.HourlyReport).Count() : 0)<br>
+                        Report Date: @ViewBag.ReportDate?.ToString("yyyy-MM-dd")<br>
+                        Total Work Time: @(ViewBag.TotalWorkTime?.ToString(@"hh\:mm") ?? "00:00")
+                    </div>
+                    @if (ViewBag.HourlyReport != null)
+                    {
+                        @foreach (var hour in ViewBag.HourlyReport)
+                        {
+                            <div class="mb-3 p-2 border rounded">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong>@hour.Hour:00</strong>
+                                    @{
+                                        var workTime = hour.WorkTime;
+                                        string workTimeFormatted = "00:00";
+                                        if (workTime != null)
+                                        {
+                                            try
+                                            {
+                                                // Handle both TimeSpan object and numeric values
+                                                double workTimeMinutes = 0;
+                                                if (workTime is TimeSpan timeSpan)
+                                                {
+                                                    workTimeMinutes = timeSpan.TotalMinutes;
+                                                }
+                                                else if (workTime is double doubleValue)
+                                                {
+                                                    workTimeMinutes = doubleValue;
+                                                }
+                                                else if (workTime is int intValue)
+                                                {
+                                                    workTimeMinutes = intValue;
+                                                }
+                                                else
+                                                {
+                                                    // Try to parse as double
+                                                    double.TryParse(workTime.ToString(), out workTimeMinutes);
+                                                }
+                                                var hours = (int)(workTimeMinutes / 60);
+                                                var minutes = (int)(workTimeMinutes % 60);
+                                                workTimeFormatted = hours.ToString().PadLeft(2, '0') + ":" + minutes.ToString().PadLeft(2, '0');
+                                            }
+                                            catch
+                                            {
+                                                workTimeFormatted = workTime.ToString();
+                                            }
+                                        }
+                                    }
+                                    <span class="badge bg-info">@workTimeFormatted</span>
+                                </div>
+                                @if (((IEnumerable<dynamic>)hour.TaskTitles).Any())
+                                {
+                                    <small class="text-muted">
+                                        @string.Join(", ", ((IEnumerable<dynamic>)hour.TaskTitles).Take(2))
+                                        @if (((IEnumerable<dynamic>)hour.TaskTitles).Count() > 2)
+                                        {
+                                            <span>و @(((IEnumerable<dynamic>)hour.TaskTitles).Count() - 2) مورد دیگر</span>
+                                        }
+                                    </small>
+                                }
+                                else
+                                {
+                                    <small class="text-muted">بدون فعالیت</small>
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-table me-2"></i>جدول تفصیلی ساعتی
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover" id="hourlyTable">
+                        <thead>
+                            <tr>
+                                <th>ساعت</th>
+                                <th>زمان کاری</th>
+                                <th>تعداد وظایف</th>
+                                <th>وظایف</th>
+                                <th>نرخ بهره‌وری</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (ViewBag.HourlyReport != null)
+                            {
+                                @foreach (var hour in ViewBag.HourlyReport)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@hour.Hour:00 - @(hour.Hour + 1):00</strong>
+                                        </td>
+                                        <td>
+                                            @{
+                                                var tableWorkTime = hour.WorkTime;
+                                                string tableWorkTimeFormatted = "00:00";
+                                                if (tableWorkTime != null)
+                                                {
+                                                    try
+                                                    {
+                                                        var ticks = (long)tableWorkTime.Ticks;
+                                                        var totalMinutes = (int)(ticks / 600000000);
+                                                        var hours = totalMinutes / 60;
+                                                        var minutes = totalMinutes % 60;
+                                                        tableWorkTimeFormatted = hours.ToString().PadLeft(2, '0') + ":" + minutes.ToString().PadLeft(2, '0');
+                                                    }
+                                                    catch
+                                                    {
+                                                        tableWorkTimeFormatted = tableWorkTime.ToString();
+                                                    }
+                                                }
+                                            }
+                                            <span class="badge bg-info">@tableWorkTimeFormatted</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">@hour.TasksInProgress</span>
+                                        </td>
+                                        <td>
+                                            @if (((IEnumerable<dynamic>)hour.TaskTitles).Any())
+                                            {
+                                                <small>@string.Join(", ", ((IEnumerable<dynamic>)hour.TaskTitles))</small>
+                                            }
+                                            else
+                                            {
+                                                <small class="text-muted">بدون فعالیت</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            @{
+                                                var productivity = hour.WorkTime.TotalMinutes > 0 ? Math.Round(hour.WorkTime.TotalMinutes / 60 * 100, 1) : 0;
+                                            }
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar" role="progressbar" style="width: @productivity%">
+                                                    @productivity%
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let hourlyChart;
+        let currentHourlyData = null; // Store the current data to prevent it from being cleared
+
+        function loadHourlyReport() {
+            const date = document.getElementById('reportDate').value;
+            if (!date) {
+                alert('لطفاً تاریخ را انتخاب کنید');
+                return;
+            }
+            // Reload the page with the new date
+            window.location.href = `/Reports/HourlyReport?date=${date}`;
+        }
+
+        function debugHourlyReport() {
+            const date = document.getElementById('reportDate').value;
+            if (!date) {
+                alert('لطفاً تاریخ را انتخاب کنید');
+                return;
+            }
+            // Call debug endpoint
+            fetch(`/Reports/DebugHourlyReport?date=${date}`)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Debug Data:', data);
+                    alert('Debug data logged to console. Check browser console for details.');
+                })
+                .catch(error => {
+                    console.error('Debug Error:', error);
+                    alert('Error getting debug data: ' + error.message);
+                });
+        }
+
+        function updateHourlyReport(data) {
+            console.log('updateHourlyReport called with data:', data);
+            if (!data || !Array.isArray(data)) {
+                console.error('Invalid data passed to updateHourlyReport:', data);
+                return;
+            }
+            // Update summary cards
+            const totalMinutes = data.reduce((sum, hour) => sum + hour.workTime, 0);
+            const totalHours = Math.floor(totalMinutes / 60);
+            const remainingMinutes = totalMinutes % 60;
+            document.getElementById('totalWorkTime').textContent = (totalHours > 0 ? totalHours + ':' : '0:') + (remainingMinutes < 10 ? '0' : '') + remainingMinutes;
+            const peakHour = data.reduce((max, hour) => hour.workTime > max.workTime ? hour : max, data[0]);
+            document.getElementById('peakHour').textContent = peakHour ? peakHour.hour + ':00' : '0:00';
+            const totalTasks = data.reduce((sum, hour) => sum + hour.tasksInProgress, 0);
+            document.getElementById('totalTasks').textContent = totalTasks;
+            // Update chart
+            updateHourlyChart(data);
+            // Update hourly details
+            updateHourlyDetails(data);
+            // Update table
+            updateHourlyTable(data);
+        }
+
+        function updateHourlyChart(data) {
+            console.log('updateHourlyChart called with data:', data);
+            const ctx = document.getElementById('hourlyChart');
+            if (!ctx) {
+                console.error('Chart canvas element not found');
+                return;
+            }
+            if (hourlyChart) {
+                hourlyChart.destroy();
+            }
+            // Create labels for all 24 hours, showing only every 2 hours for readability
+            const allHours = Array.from({length: 24}, (_, i) => i);
+            const labels = allHours.map(hour => hour + ':00');
+            const workTimes = allHours.map(hour => {
+                const hourData = data.find(h => h.hour === hour);
+                return hourData ? hourData.workTime : 0;
+            });
+            console.log('Chart data - labels:', labels);
+            console.log('Chart data - workTimes:', workTimes);
+            try {
+                hourlyChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'زمان کاری (دقیقه)',
+                            data: workTimes,
+                            backgroundColor: 'rgba(0, 123, 255, 0.8)',
+                            borderColor: 'rgba(0, 123, 255, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'دقیقه'
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'ساعت'
+                                },
+                                ticks: {
+                                    maxTicksLimit: 12 // Show every 2 hours
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const minutes = context.parsed.y;
+                                        const hours = Math.floor(minutes / 60);
+                                        const mins = minutes % 60;
+                                        return 'زمان کاری: ' + (hours > 0 ? hours + ' ساعت ' : '') + (mins > 0 ? mins + ' دقیقه' : '');
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error creating chart:', error);
+            }
+        }
+
+        function updateHourlyDetails(data) {
+            console.log('updateHourlyDetails called with data:', data);
+            const container = document.getElementById('hourlyDetails');
+            if (!container) {
+                console.error('hourlyDetails container not found');
+                return;
+            }
+            container.innerHTML = '';
+            // Show all 24 hours
+            for (let hour = 0; hour < 24; hour++) {
+                const hourData = data.find(h => h.hour === hour);
+                const div = document.createElement('div');
+                div.className = 'mb-3 p-2 border rounded';
+                const workTimeFormatted = hourData ? hourData.workTimeFormatted : '00:00';
+                const taskTitles = hourData ? (hourData.taskTitles || []) : [];
+                const isActive = hourData && hourData.workTime > 0;
+                div.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong>${hour.toString().padStart(2, '0')}:00</strong>
+                        <span class="badge ${isActive ? 'bg-info' : 'bg-secondary'}">${workTimeFormatted}</span>
+                    </div>
+                    ${taskTitles.length > 0 ? `<small class="text-muted">${taskTitles.slice(0, 2).join(', ')}${taskTitles.length > 2 ? ' و ' + (taskTitles.length - 2) + ' مورد دیگر' : ''}</small>` : '<small class="text-muted">بدون فعالیت</small>' }
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function updateHourlyTable(data) {
+            const tbody = document.querySelector('#hourlyTable tbody');
+            tbody.innerHTML = '';
+            // Show all 24 hours
+            for (let hour = 0; hour < 24; hour++) {
+                const hourData = data.find(h => h.hour === hour);
+                const row = document.createElement('tr');
+                const workTime = hourData ? hourData.workTime : 0;
+                const workTimeFormatted = hourData ? hourData.workTimeFormatted : '00:00';
+                const tasksInProgress = hourData ? hourData.tasksInProgress : 0;
+                const taskTitles = hourData ? (hourData.taskTitles || []) : [];
+                const productivity = workTime > 0 ? Math.round((workTime / 60 * 100), 1) : 0;
+                const nextHour = (hour + 1) % 24;
+                row.innerHTML = `
+                    <td><strong>${hour.toString().padStart(2, '0')}:00 - ${nextHour.toString().padStart(2, '0')}:00</strong></td>
+                    <td><span class="badge ${workTime > 0 ? 'bg-info' : 'bg-secondary'}">${workTimeFormatted}</span></td>
+                    <td><span class="badge bg-primary">${tasksInProgress}</span></td>
+                    <td>
+                        ${taskTitles.length > 0 ? `<small>${taskTitles.join(', ')}</small>` : '<small class="text-muted">بدون فعالیت</small>' }
+                    </td>
+                    <td>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar" role="progressbar" style="width: ${productivity}%">
+                                ${productivity}%
+                            </div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // Initialize chart on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOMContentLoaded - Starting HourlyReport initialization');
+            const hourlyData = @Html.Raw(Json.Serialize(ViewBag.HourlyReport ?? new List<object>()));
+            // Debug: Log the data to console
+            console.log('Hourly Report Data:', hourlyData);
+            console.log('Data length:', hourlyData ? hourlyData.length : 'null');
+            if (hourlyData && Array.isArray(hourlyData) && hourlyData.length > 0) {
+                // Store the data globally to prevent it from being cleared
+                currentHourlyData = hourlyData;
+                const chartData = hourlyData.map(hour => {
+                    // Handle both TimeSpan object and numeric values
+                    let workTimeMinutes = 0;
+                    let workTimeFormatted = "00:00";
+                    if (hour.WorkTime) {
+                        try {
+                            // Check if it's already a number (from debug data)
+                            if (typeof hour.WorkTime === 'number') {
+                                workTimeMinutes = hour.WorkTime;
+                            }
+                            // Check if it's a string (serialized TimeSpan like "HH:mm:ss")
+                            else if (typeof hour.WorkTime === 'string') {
+                                const parts = hour.WorkTime.split(':');
+                                if (parts.length >= 2) {
+                                    const hours = parseInt(parts[0], 10) || 0;
+                                    const minutes = parseInt(parts[1], 10) || 0;
+                                    const seconds = parseInt(parts[2], 10) || 0;
+                                    workTimeMinutes = hours * 60 + minutes + (seconds / 60);
+                                } else {
+                                    workTimeMinutes = parseFloat(hour.WorkTime) || 0;
+                                }
+                            }
+                            // Check if it's a TimeSpan object with Ticks
+                            else if (hour.WorkTime.Ticks) {
+                                const ticks = hour.WorkTime.Ticks;
+                                workTimeMinutes = Math.floor(ticks / 600000000); // Convert ticks to minutes
+                            }
+                            // Try to parse as number
+                            else {
+                                workTimeMinutes = parseFloat(hour.WorkTime) || 0;
+                            }
+                            const hours = Math.floor(workTimeMinutes / 60);
+                            const minutes = Math.floor(workTimeMinutes % 60);
+                            workTimeFormatted = hours.toString().padStart(2, '0') + ':' + minutes.toString().padStart(2, '0');
+                        } catch (e) {
+                            console.error('Error parsing work time:', e, hour.WorkTime);
+                            workTimeFormatted = hour.WorkTime.toString();
+                        }
+                    }
+                    return {
+                        hour: hour.Hour,
+                        workTime: workTimeMinutes,
+                        workTimeFormatted: workTimeFormatted,
+                        tasksInProgress: hour.TasksInProgress || 0,
+                        taskTitles: hour.TaskTitles || []
+                    };
+                });
+                // Update all components
+                updateHourlyReport(chartData);
+                // Add a check every 2 seconds to see if data is being cleared
+                setInterval(() => {
+                    const detailsContainer = document.getElementById('hourlyDetails');
+                    if (detailsContainer && detailsContainer.children.length === 0 && currentHourlyData) {
+                        console.log('Data was cleared! Restoring...');
+                        const chartData = currentHourlyData.map(hour => {
+                            // Handle both TimeSpan object and numeric values
+                            let workTimeMinutes = 0;
+                            let workTimeFormatted = "00:00";
+                            if (hour.WorkTime) {
+                                try {
+                                    // Check if it's already a number (from debug data)
+                                    if (typeof hour.WorkTime === 'number') {
+                                        workTimeMinutes = hour.WorkTime;
+                                    }
+                                    // Check if it's a string (serialized TimeSpan like "HH:mm:ss")
+                                    else if (typeof hour.WorkTime === 'string') {
+                                        const parts = hour.WorkTime.split(':');
+                                        if (parts.length >= 2) {
+                                            const hours = parseInt(parts[0], 10) || 0;
+                                            const minutes = parseInt(parts[1], 10) || 0;
+                                            const seconds = parseInt(parts[2], 10) || 0;
+                                            workTimeMinutes = hours * 60 + minutes + (seconds / 60);
+                                        } else {
+                                            workTimeMinutes = parseFloat(hour.WorkTime) || 0;
+                                        }
+                                    }
+                                    // Check if it's a TimeSpan object with Ticks
+                                    else if (hour.WorkTime.Ticks) {
+                                        const ticks = hour.WorkTime.Ticks;
+                                        workTimeMinutes = Math.floor(ticks / 600000000); // Convert ticks to minutes
+                                    }
+                                    // Try to parse as number
+                                    else {
+                                        workTimeMinutes = parseFloat(hour.WorkTime) || 0;
+                                    }
+                                    const hours = Math.floor(workTimeMinutes / 60);
+                                    const minutes = Math.floor(workTimeMinutes % 60);
+                                    workTimeFormatted = hours.toString().padStart(2, '0') + ':' + minutes.toString().padStart(2, '0');
+                                } catch (e) {
+                                    console.error('Error parsing work time:', e, hour.WorkTime);
+                                    workTimeFormatted = hour.WorkTime.toString();
+                                }
+                            }
+                            return {
+                                hour: hour.Hour,
+                                workTime: workTimeMinutes,
+                                workTimeFormatted: workTimeFormatted,
+                                tasksInProgress: hour.TasksInProgress || 0,
+                                taskTitles: hour.TaskTitles || []
+                            };
+                        });
+                        updateHourlyReport(chartData);
+                    }
+                }, 2000);
+            }
+        });
+    </script>
+}

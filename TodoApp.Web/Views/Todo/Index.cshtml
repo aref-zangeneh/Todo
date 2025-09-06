@@ -1,0 +1,434 @@
+@model IEnumerable<TodoApp.Data.Entities.TodoTask>
+@{
+    ViewData["Title"] = "My Todos";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="fas fa-tasks text-primary me-2"></i>My Todos
+    </h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTodoModal">
+        <i class="fas fa-plus me-2"></i>افزودن وظیفه
+    </button>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>لیست وظایف
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Any())
+                {
+                    <div class="list-group">
+                        @foreach (var todo in Model.OrderByDescending(t => t.CreatedAt))
+                        {
+                            <div class="list-group-item list-group-item-action">
+                                <div class="d-flex w-100 justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div class="form-check me-3">
+                                                <input class="form-check-input todo-checkbox" type="checkbox" 
+                                                       data-todo-id="@todo.Id" @(todo.IsComplete ? "checked" : "")>
+                                            </div>
+                                            <h6 class="mb-0 @(todo.IsComplete ? "text-decoration-line-through text-muted" : "")">
+                                                @todo.Title
+                                            </h6>
+                                            @if (todo.Status != null)
+                                            {
+                                                <span class="badge ms-2" style="background-color: @todo.Status.Color">
+                                                    @todo.Status.Name
+                                                </span>
+                                            }
+                                            @if (todo.Category != null)
+                                            {
+                                                <span class="badge ms-1" style="background-color: @todo.Category.Color">
+                                                    @todo.Category.Title
+                                                </span>
+                                            }
+                                            @if (todo.Priority == 3)
+                                            {
+                                                <span class="badge bg-danger ms-1">بالا</span>
+                                            }
+                                            else if (todo.Priority == 2)
+                                            {
+                                                <span class="badge bg-warning ms-1">متوسط</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success ms-1">پائین</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(todo.Description))
+                                        {
+                                            <p class="mb-2 text-muted small">@todo.Description</p>
+                                        }
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-calendar me-1"></i>
+                                                    Created: @todo.CreatedAt.ToString("MMM dd, yyyy")
+                                                    @if (todo.DueDate.HasValue)
+                                                    {
+                                                        <span class="ms-3">
+                                                            <i class="fas fa-clock me-1"></i>
+                                                            Due: @todo.DueDate.Value.ToString("MMM dd, yyyy")
+                                                        </span>
+                                                    }
+                                                </small>
+                                                @if (todo.TotalWorkTime.HasValue)
+                                                {
+                                                    <br>
+                                                    <small class="text-info">
+                                                        <i class="fas fa-stopwatch me-1"></i>
+                                                        Work Time: @todo.TotalWorkTime.Value.ToString(@"hh\:mm")
+                                                    </small>
+                                                }
+                                                @if (todo.StartedAt.HasValue)
+                                                {
+                                                    <br>
+                                                    <small class="text-success">
+                                                        <i class="fas fa-play me-1"></i>
+                                                        Started: @todo.StartedAt.Value.ToString("MMM dd, HH:mm")
+                                                    </small>
+                                                }
+                                            </div>
+                                            <div class="btn-group btn-group-sm">
+                                                <div class="dropdown">
+                                                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                        <i class="fas fa-exchange-alt"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        @foreach (var status in ViewBag.Statuses)
+                                                        {
+                                                            <li>
+                                                                <a class="dropdown-item" href="#" onclick="changeStatus(@todo.Id, @status.Id)">
+                                                                    <span class="badge me-2" style="background-color: @status.Color">@status.Name</span>
+                                                                </a>
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                </div>
+                                                <button class="btn btn-outline-info btn-sm" onclick="viewTimeTrackings(@todo.Id)">
+                                                    <i class="fas fa-history"></i>
+                                                </button>
+                                                <button class="btn btn-outline-primary btn-sm" onclick="editTodo(@todo.Id)">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-outline-danger btn-sm" onclick="deleteTodo(@todo.Id)">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5">
+                        <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No todos yet</h5>
+                        <p class="text-muted">Create your first todo to get started!</p>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTodoModal">
+                            <i class="fas fa-plus me-2"></i>Add Your First Todo
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Statistics
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h3 class="text-primary">@Model.Count()</h3>
+                        <small class="text-muted">کل</small>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-success">@Model.Count(t => t.StatusId == 3)</h3>
+                        <small class="text-muted">تکمیل شده</small>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-info">@Model.Count(t => t.StatusId == 2)</h3>
+                        <small class="text-muted">در حال انجام</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <h3 class="text-secondary">@Model.Count(t => t.StatusId == 1)</h3>
+                        <small class="text-muted">در انتظار</small>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-danger">@Model.Count(t => t.StatusId == 4)</h3>
+                        <small class="text-muted">مسدود شده</small>
+                    </div>
+                    <div class="col-4">
+                        <h3 class="text-warning">@Model.Count(t => t.StatusId == 5)</h3>
+                        <small class="text-muted">متوقف شده</small>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <h5 class="text-info">
+                        <i class="fas fa-stopwatch me-2"></i>
+                        کل زمان کاری: @TimeSpan.FromTicks(Model.Where(t => t.TotalWorkTime.HasValue).Sum(t => t.TotalWorkTime!.Value.Ticks)).ToString(@"hh\:mm")
+                    </h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addTodoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus me-2"></i>Add New Todo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Create" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title *</label>
+                        <input type="text" class="form-control" id="title" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="categoryId" class="form-label">Category</label>
+                                <select class="form-select" id="categoryId" name="categoryId">
+                                    <option value="">Select Category</option>
+                                    @foreach (var category in ViewBag.Categories)
+                                    {
+                                        <option value="@category.Id">@category.Title</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="priority" class="form-label">Priority</label>
+                                <select class="form-select" id="priority" name="priority">
+                                    <option value="1">Low</option>
+                                    <option value="2" selected>Medium</option>
+                                    <option value="3">High</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dueDate" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="dueDate" name="dueDate">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Create Todo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editTodoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit me-2"></i>Edit Todo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Update" method="post">
+                <input type="hidden" id="editId" name="id">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editTitle" class="form-label">Title *</label>
+                        <input type="text" class="form-control" id="editTitle" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="editDescription" name="description" rows="3"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="editCategoryId" class="form-label">Category</label>
+                                <select class="form-select" id="editCategoryId" name="categoryId">
+                                    <option value="">Select Category</option>
+                                    @foreach (var category in ViewBag.Categories)
+                                    {
+                                        <option value="@category.Id">@category.Title</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="editPriority" class="form-label">Priority</label>
+                                <select class="form-select" id="editPriority" name="priority">
+                                    <option value="1">Low</option>
+                                    <option value="2">Medium</option>
+                                    <option value="3">High</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editDueDate" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="editDueDate" name="dueDate">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Update Todo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $('.todo-checkbox').change(function() {
+            const todoId = $(this).data('todo-id');
+            $.post('@Url.Action("ToggleComplete", "Todo")', { id: todoId }, function(data) {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            });
+        });
+
+        function changeStatus(todoId, statusId) {
+            $.post('@Url.Action("ChangeStatus", "Todo")', { id: todoId, statusId: statusId }, function(data) {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+
+        function viewTimeTrackings(todoId) {
+            $.get('@Url.Action("GetTaskTimeTrackings", "Todo")', { id: todoId }, function(data) {
+                if (data.success) {
+                    showTimeTrackingsModal(data.trackings);
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+
+        function showTimeTrackingsModal(trackings) {
+            let modalHtml = `
+                <div class="modal fade" id="timeTrackingsModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-history me-2"></i>تاریخچه زمان‌بندی
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>وضعیت</th>
+                                                <th>شروع</th>
+                                                <th>پایان</th>
+                                                <th>مدت</th>
+                                                <th>یادداشت</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+            `;
+
+            trackings.forEach(tracking => {
+                modalHtml += `
+                    <tr>
+                        <td>
+                            <span class="badge" style="background-color: ${tracking.statusColor}">
+                                ${tracking.statusName}
+                            </span>
+                        </td>
+                        <td>${tracking.startTime}</td>
+                        <td>${tracking.endTime || 'در حال انجام'}</td>
+                        <td>${tracking.duration || '-'}</td>
+                        <td>${tracking.notes || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            modalHtml += `
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            $('#timeTrackingsModal').remove();
+            
+            $('body').append(modalHtml);
+            
+            $('#timeTrackingsModal').modal('show');
+        }
+
+        function editTodo(id) {
+            $.get('@Url.Action("GetTodo", "Todo")', { id: id }, function(data) {
+                if (data.success) {
+                    $('#editId').val(data.todo.id);
+                    $('#editTitle').val(data.todo.title);
+                    $('#editDescription').val(data.todo.description);
+                    $('#editCategoryId').val(data.todo.categoryId);
+                    $('#editPriority').val(data.todo.priority);
+                    $('#editDueDate').val(data.todo.dueDate);
+                    $('#editTodoModal').modal('show');
+                } else {
+                    alert(data.message);
+                }
+            });
+        }
+
+        function deleteTodo(id) {
+            if (confirm('آیا مطمئن هستید که می‌خواهید این وظیفه را حذف کنید؟')) {
+                $.post('@Url.Action("Delete", "Todo")', { id: id }, function() {
+                    location.reload();
+                });
+            }
+        }
+    </script>
+}

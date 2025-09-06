@@ -1,0 +1,129 @@
+@{
+    ViewData["Title"] = "گزارشات";
+}
+
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-chart-bar text-primary me-2"></i>گزارشات کاری
+        </h1>
+        <p class="text-muted">مشاهده و تحلیل زمان‌های کاری و پیشرفت وظایف</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-day fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">گزارش روزانه</h5>
+                <p class="card-text text-muted">مشاهده فعالیت‌های روزانه و زمان‌های کاری</p>
+                <a asp-action="DailyReport" class="btn btn-primary">
+                    <i class="fas fa-eye me-2"></i>مشاهده گزارش روزانه
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-3x text-success mb-3"></i>
+                <h5 class="card-title">گزارش ساعتی</h5>
+                <p class="card-text text-muted">تحلیل فعالیت‌ها بر اساس ساعت‌های روز</p>
+                <a asp-action="HourlyReport" class="btn btn-success">
+                    <i class="fas fa-chart-line me-2"></i>مشاهده گزارش ساعتی
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-calendar-alt fa-3x text-warning mb-3"></i>
+                <h5 class="card-title">گزارش ماهانه</h5>
+                <p class="card-text text-muted">بررسی عملکرد ماهانه و روند کاری</p>
+                <a asp-action="MonthlyReport" class="btn btn-warning">
+                    <i class="fas fa-chart-pie me-2"></i>مشاهده گزارش ماهانه
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <i class="fas fa-stopwatch fa-3x text-info mb-3"></i>
+                <h5 class="card-title">گزارش دقیقه‌ای</h5>
+                <p class="card-text text-muted">تحلیل دقیق فعالیت‌ها با دقت دقیقه</p>
+                <a asp-action="MinuteReport" class="btn btn-info">
+                    <i class="fas fa-microscope me-2"></i>مشاهده گزارش دقیقه‌ای
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>راهنمای استفاده از گزارشات
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>گزارش روزانه:</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>مشاهده کل زمان کاری روز</li>
+                            <li><i class="fas fa-check text-success me-2"></i>لیست وظایف انجام شده</li>
+                            <li><i class="fas fa-check text-success me-2"></i>جزئیات زمان‌بندی هر وظیفه</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>گزارش ساعتی:</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>تحلیل فعالیت‌ها در هر ساعت</li>
+                            <li><i class="fas fa-check text-success me-2"></i>شناسایی ساعات پربازده</li>
+                            <li><i class="fas fa-check text-success me-2"></i>مشاهده وظایف در حال انجام</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6>گزارش ماهانه:</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>بررسی روند کاری ماهانه</li>
+                            <li><i class="fas fa-check text-success me-2"></i>مقایسه عملکرد ماه‌های مختلف</li>
+                            <li><i class="fas fa-check text-success me-2"></i>آمار کلی وظایف تکمیل شده</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6>گزارش دقیقه‌ای:</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success me-2"></i>تحلیل دقیق فعالیت‌ها با دقت دقیقه</li>
+                            <li><i class="fas fa-check text-success me-2"></i>شناسایی دقیق‌ترین الگوهای کاری</li>
+                            <li><i class="fas fa-check text-success me-2"></i>مشاهده جدول زمانی کامل فعالیت</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>نکات مهم:</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-info text-info me-2"></i>زمان‌بندی 24 ساعته بدون محدودیت ساعات کاری</li>
+                            <li><i class="fas fa-info text-info me-2"></i>زمان‌ها بر اساس تغییر وضعیت وظایف محاسبه می‌شوند</li>
+                            <li><i class="fas fa-info text-info me-2"></i>گزارشات به صورت لحظه‌ای بروزرسانی می‌شوند</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

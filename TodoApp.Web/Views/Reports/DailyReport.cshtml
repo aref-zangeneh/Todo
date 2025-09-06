@@ -1,0 +1,304 @@
+@{
+    ViewData["Title"] = "گزارش روزانه";
+}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="h3 mb-0">
+            <i class="fas fa-calendar-day text-primary me-2"></i>گزارش روزانه
+        </h1>
+    </div>
+    <div class="col-md-4">
+        <div class="input-group">
+            <input type="date" class="form-control" id="reportDate" value="@ViewBag.ReportDate.ToString("yyyy-MM-dd")">
+            <button class="btn btn-outline-primary" onclick="loadDailyReport()">
+                <i class="fas fa-search me-2"></i>بارگذاری گزارش
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-clock fa-2x text-primary mb-2"></i>
+                <h4 class="card-title" id="totalWorkTime">@ViewBag.TotalWorkTime.ToString(@"hh\:mm")</h4>
+                <p class="card-text text-muted">کل زمان کاری</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h4 class="card-title" id="tasksCompleted">@ViewBag.DailyReport?.TasksCompleted</h4>
+                <p class="card-text text-muted">وظایف تکمیل شده</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-list fa-2x text-info mb-2"></i>
+                <h4 class="card-title" id="totalTasks">@(ViewBag.DailyReport?.TaskDetails != null ? ((IEnumerable<dynamic>)ViewBag.DailyReport.TaskDetails).Count() : 0)</h4>
+                <p class="card-text text-muted">کل وظایف</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-2x text-warning mb-2"></i>
+                <h4 class="card-title" id="productivity">@(ViewBag.DailyReport?.TasksCompleted > 0 ? Math.Round((double)ViewBag.DailyReport.TasksCompleted / Math.Max(ViewBag.DailyReport?.TaskDetails != null ? ((IEnumerable<dynamic>)ViewBag.DailyReport.TaskDetails).Count() : 1, 1) * 100, 1) : 0)%</h4>
+                <p class="card-text text-muted">نرخ بهره‌وری</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tasks me-2"></i>جزئیات وظایف روزانه
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="taskDetails">
+                    @if (ViewBag.DailyReport?.TaskDetails != null && ((IEnumerable<dynamic>)ViewBag.DailyReport.TaskDetails).Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>عنوان وظیفه</th>
+                                        <th>زمان کاری</th>
+                                        <th>وضعیت</th>
+                                        <th>عملیات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var task in (IEnumerable<dynamic>)ViewBag.DailyReport.TaskDetails)
+                                    {
+                                        <tr>
+                                            <td>@task.TaskTitle</td>
+                                            <td>
+                                                @{
+                                                    var workTime = task.WorkTime;
+                                                    string workTimeFormatted = "00:00";
+                                                    if (workTime != null)
+                                                    {
+                                                        try
+                                                        {
+                                                            // Try to access the Ticks property directly
+                                                            var ticks = (long)workTime.Ticks;
+                                                            var totalMinutes = (int)(ticks / 600000000);
+                                                            var hours = totalMinutes / 60;
+                                                            var minutes = totalMinutes % 60;
+                                                            workTimeFormatted = hours.ToString().PadLeft(2, '0') + ":" + minutes.ToString().PadLeft(2, '0');
+                                                        }
+                                                        catch
+                                                        {
+                                                            // Fallback to string representation
+                                                            workTimeFormatted = workTime.ToString();
+                                                        }
+                                                    }
+                                                }
+                                                <span class="badge bg-info">@workTimeFormatted</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary">@task.Status</span>
+                                            </td>
+                                            <td>
+                                                <a asp-controller="Todo" asp-action="Index" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-4">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">هیچ فعالیتی در این روز ثبت نشده است</h5>
+                            <p class="text-muted">برای شروع کار، وضعیت وظایف خود را به "در حال انجام" تغییر دهید</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>نمودار توزیع زمان
+                </h5>
+            </div>
+            <div class="card-body">
+                <canvas id="dailyChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let dailyChart;
+
+        function loadDailyReport() {
+            const date = document.getElementById('reportDate').value;
+            if (!date) {
+                alert('لطفاً تاریخ را انتخاب کنید');
+                return;
+            }
+
+            $.get('@Url.Action("GetDailyReportData", "Reports")', { date: date }, function(data) {
+                if (data.success) {
+                    updateDailyReport(data.data);
+                } else {
+                    alert('خطا در بارگذاری گزارش');
+                }
+            });
+        }
+
+        function updateDailyReport(data) {
+            // Update summary cards
+            document.getElementById('totalWorkTime').textContent = data.totalWorkTime || '00:00';
+            document.getElementById('tasksCompleted').textContent = data.tasksCompleted || 0;
+            document.getElementById('totalTasks').textContent = data.taskDetails ? data.taskDetails.length : 0;
+            
+            const productivity = data.taskDetails && data.taskDetails.length > 0 
+                ? Math.round((data.tasksCompleted / data.taskDetails.length) * 100) 
+                : 0;
+            document.getElementById('productivity').textContent = productivity + '%';
+
+            // Update task details table
+            updateTaskDetailsTable(data.taskDetails);
+
+            // Update chart
+            updateDailyChart(data.taskDetails);
+        }
+
+        function updateTaskDetailsTable(taskDetails) {
+            const tbody = document.querySelector('#taskDetails tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+            
+            if (taskDetails && taskDetails.length > 0) {
+                taskDetails.forEach(task => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${task.taskTitle}</td>
+                        <td><span class="badge bg-info">${task.workTime}</span></td>
+                        <td><span class="badge bg-primary">${task.status}</span></td>
+                        <td>
+                            <a href="@Url.Action("Index", "Todo")" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } else {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            <i class="fas fa-clipboard-list fa-2x mb-2"></i><br>
+                            هیچ فعالیتی در این روز ثبت نشده است
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function updateDailyChart(taskDetails) {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            
+            if (dailyChart) {
+                dailyChart.destroy();
+            }
+
+            if (!taskDetails || taskDetails.length === 0) {
+                dailyChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['بدون فعالیت'],
+                        datasets: [{
+                            data: [1],
+                            backgroundColor: ['#e9ecef'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+
+            const labels = taskDetails.map(task => task.taskTitle);
+            const data = taskDetails.map(task => {
+                const timeParts = task.workTime.split(':');
+                return parseInt(timeParts[0]) * 60 + parseInt(timeParts[1]); // Convert to minutes
+            });
+
+            dailyChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            '#007bff', '#28a745', '#ffc107', '#dc3545', '#6f42c1', '#fd7e14'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const minutes = context.parsed;
+                                    const hours = Math.floor(minutes / 60);
+                                    const mins = minutes % 60;
+                                    return context.label + ': ' + 
+                                           (hours > 0 ? hours + ' ساعت ' : '') + 
+                                           (mins > 0 ? mins + ' دقیقه' : '');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize chart on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const taskDetails = @Html.Raw(Json.Serialize(ViewBag.DailyReport?.TaskDetails ?? new List<object>()));
+            if (taskDetails && Array.isArray(taskDetails)) {
+                updateDailyChart(taskDetails);
+            }
+        });
+    </script>
+}
+
